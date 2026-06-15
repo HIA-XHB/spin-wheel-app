@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="随机转盘">
+    <meta name="description" content="随机转盘 - 趣味抽奖决策助手，支持从QQ音乐导入名单">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <title>随机转盘 🎡</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <h1 class="app-title">🎡 随机转盘</h1>
+        <div class="header-actions">
+            <button class="icon-btn" id="btnTheme" title="切换主题" aria-label="切换主题">🌓</button>
+            <button class="icon-btn" id="btnSound" title="音效开关" aria-label="音效开关">🔊</button>
+        </div>
+    </header>
+
+    <!-- 转盘区域 -->
+    <main class="main-content">
+        <section class="wheel-section">
+            <div class="wheel-container" id="wheelContainer">
+                <canvas id="wheelCanvas" aria-label="随机转盘"></canvas>
+                <div class="wheel-pointer" id="wheelPointer">▼</div>
+                <button class="spin-btn" id="btnSpin" disabled>
+                    <span class="spin-btn-text">抽一个</span>
+                </button>
+            </div>
+            <div class="wheel-info">
+                <span class="item-count" id="itemCount">0 项</span>
+                <button class="text-btn" id="btnClearHistory" title="清空历史">清空记录</button>
+            </div>
+        </section>
+
+        <!-- Tab 切换 -->
+        <nav class="tab-bar">
+            <button class="tab active" data-tab="list">📋 名单</button>
+            <button class="tab" data-tab="history">📜 记录</button>
+        </nav>
+
+        <!-- 名单面板 -->
+        <section class="panel" id="panelList">
+            <div class="panel-toolbar">
+                <input type="text" class="input" id="inputName" placeholder="输入名字，按回车添加..." maxlength="50">
+                <button class="btn btn-primary" id="btnAdd">添加</button>
+                <button class="btn btn-outline" id="btnImport">📥 导入</button>
+            </div>
+            <div class="name-list-wrapper">
+                <ul class="name-list" id="nameList"></ul>
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">🎯</div>
+                    <p>名单空空，快来添加吧</p>
+                    <p class="empty-hint">点击"导入"可从QQ音乐导入歌单</p>
+                </div>
+            </div>
+            <div class="panel-footer" id="listFooter" style="display:none;">
+                <button class="btn btn-danger-outline btn-sm" id="btnClearAll">清空全部</button>
+                <button class="btn btn-outline btn-sm" id="btnShuffle">🔀 随机排序</button>
+                <span class="item-count-small" id="itemCountSmall"></span>
+            </div>
+        </section>
+
+        <!-- 历史面板 -->
+        <section class="panel" id="panelHistory" style="display:none;">
+            <div class="history-list-wrapper">
+                <ul class="history-list" id="historyList"></ul>
+                <div class="empty-state" id="historyEmpty">
+                    <div class="empty-icon">📜</div>
+                    <p>还没有抽奖记录</p>
+                    <p class="empty-hint">转动转盘开始抽奖吧</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 导入弹窗 -->
+    <div class="modal-overlay" id="modalImport" style="display:none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>📥 导入名单</h2>
+                <button class="icon-btn modal-close" id="btnCloseImport">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="import-tabs">
+                    <button class="import-tab active" data-import-tab="text">📝 粘贴文本</button>
+                    <button class="import-tab" data-import-tab="qqmusic">🎵 QQ音乐</button>
+                </div>
+
+                <!-- 粘贴文本 -->
+                <div class="import-panel" id="importPanelText">
+                    <p class="import-desc">每行一个名字，或用逗号、顿号分隔</p>
+                    <textarea class="textarea" id="importTextarea" rows="8" placeholder="例如：&#10;张三&#10;李四&#10;王五&#10;或者：张三, 李四, 王五"></textarea>
+                </div>
+
+                <!-- QQ音乐导入 -->
+                <div class="import-panel" id="importPanelQQ" style="display:none;">
+                    <p class="import-desc">方式一：粘贴 QQ音乐 歌单分享链接</p>
+                    <div class="input-row">
+                        <input type="text" class="input" id="inputQQUrl" placeholder="https://y.qq.com/n/ryqq/playlist/...">
+                        <button class="btn btn-primary" id="btnFetchQQ">获取</button>
+                    </div>
+                    <div class="import-divider"><span>或</span></div>
+                    <p class="import-desc">方式二：从 QQ音乐App 复制歌单后粘贴到这里</p>
+                    <textarea class="textarea" id="importQQTextarea" rows="6" placeholder="从QQ音乐复制歌单歌曲列表后粘贴到这里..."></textarea>
+                </div>
+
+                <div class="import-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="chkReplace" checked>
+                        <span>替换当前名单</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="chkDedup">
+                        <span>自动去重</span>
+                    </label>
+                </div>
+                <div class="import-preview" id="importPreview" style="display:none;">
+                    <p class="preview-title">预览 (<span id="previewCount">0</span> 项)</p>
+                    <div class="preview-list" id="previewList"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="btnCancelImport">取消</button>
+                <button class="btn btn-primary" id="btnConfirmImport" disabled>确认导入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 结果弹窗 -->
+    <div class="modal-overlay" id="modalResult" style="display:none;">
+        <div class="modal modal-sm modal-result">
+            <div class="result-content">
+                <div class="confetti-container" id="confetti"></div>
+                <div class="result-emoji">🎉</div>
+                <h2 class="result-text" id="resultText"></h2>
+                <p class="result-subtitle" id="resultSubtitle"></p>
+                <div class="result-actions">
+                    <button class="btn btn-primary" id="btnSpinAgain">再来一次</button>
+                    <button class="btn btn-outline" id="btnRemovePicked">移除并继续</button>
+                    <button class="btn btn-outline" id="btnCloseResult">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/wheel.js"></script>
+    <script src="js/import.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(function() {
+                // Silently fail - app works without SW
+            });
+        }
+    </script>
+</body>
+</html>
